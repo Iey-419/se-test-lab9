@@ -1,0 +1,262 @@
+========================================================================
+[2026-12-10 17:44:03] D:\zzz\test\00\venv\Scripts\python.exe -m pytest tests\test_price.py -q --cov=app --cov-branch --cov-report=term-missing
+------------------------------------------------------------------------
+.............                                                            [100%]
+============================== warnings summary ===============================
+..\..\venv\Lib\site-packages\coverage\core.py:108
+  D:\zzz\test\00\venv\Lib\site-packages\coverage\core.py:108: CoverageWarning: Couldn't import C tracer: No module named 'coverage.tracer' (no-ctracer); see https://coverage.readthedocs.io/en/7.17.5/messages.html#warning-no-ctracer
+    warn(f"Couldn't import C tracer: {IMPORT_ERROR}", slug="no-ctracer", once=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.12.7-final-0 _______________
+
+Name           Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------
+app\price.py      32      1     14      1    96%   32
+----------------------------------------------------------
+TOTAL             32      1     14      1    96%
+[EXIT 0]
+========================================================================
+[2026-12-10 17:45:10] D:\zzz\test\00\venv\Scripts\python.exe -m pytest tests\test_price_work.py -q --cov=app --cov-branch --cov-report=term-missing
+------------------------------------------------------------------------
+.................                                                        [100%]
+============================== warnings summary ===============================
+..\..\venv\Lib\site-packages\coverage\core.py:108
+  D:\zzz\test\00\venv\Lib\site-packages\coverage\core.py:108: CoverageWarning: Couldn't import C tracer: No module named 'coverage.tracer' (no-ctracer); see https://coverage.readthedocs.io/en/7.17.5/messages.html#warning-no-ctracer
+    warn(f"Couldn't import C tracer: {IMPORT_ERROR}", slug="no-ctracer", once=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.12.7-final-0 _______________
+
+Name           Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------
+app\price.py      32      0     14      0   100%
+----------------------------------------------------------
+TOTAL             32      0     14      0   100%
+[EXIT 0]
+========================================================================
+[2026-12-10 17:58:17] D:\zzz\test\00\venv\Scripts\python.exe -m pytest tests\test_price_work.py -q
+------------------------------------------------------------------------
+.F.....F......FF.                                                        [100%]
+================================== FAILURES ===================================
+__________________ TestApplyDiscount.test_boundary_rate_zero __________________
+
+self = <test_price_work.TestApplyDiscount object at 0x0000021D540C7860>
+
+    def test_boundary_rate_zero(self):
+        # SPEC §1：rate=0 合法，返回原价
+>       assert apply_discount(200, 0.0) == pytest.approx(200.00)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_price_work.py:22: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+amount = 200, rate = 0.0
+
+    def apply_discount(amount, rate):
+        """满减后打折。amount: 原价（元，>=0）；rate: 折扣力度（0~0.30，超过上限抛 ValueError）"""
+        a, r = _d(amount), _d(rate)
+        if a < 0:
+            raise ValueError("amount must be >= 0")
+        if r <= 0 or r > MAX_DISCOUNT:
+>           raise ValueError("rate must be within 0..0.30")
+E           ValueError: rate must be within 0..0.30
+
+app\price.py:24: ValueError
+___________________ TestApplyDiscount.test_rounding_half_up ___________________
+
+self = <test_price_work.TestApplyDiscount object at 0x0000021D540EC800>
+
+    def test_rounding_half_up(self):
+        # SPEC §1：ROUND_HALF_UP，100.015 → 100.02（不是银行家舍入的 100.02/100.01 随便写）
+>       assert apply_discount(100.015, 0.0) == pytest.approx(100.02)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_price_work.py:49: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+amount = 100.015, rate = 0.0
+
+    def apply_discount(amount, rate):
+        """满减后打折。amount: 原价（元，>=0）；rate: 折扣力度（0~0.30，超过上限抛 ValueError）"""
+        a, r = _d(amount), _d(rate)
+        if a < 0:
+            raise ValueError("amount must be >= 0")
+        if r <= 0 or r > MAX_DISCOUNT:
+>           raise ValueError("rate must be within 0..0.30")
+E           ValueError: rate must be within 0..0.30
+
+app\price.py:24: ValueError
+____________________ TestFinalPrice.test_member_minus_five ____________________
+
+self = <test_price_work.TestFinalPrice object at 0x0000021D540EDC70>
+
+    def test_member_minus_five(self):
+        # SPEC §3：折后 100 + 税 13 − 5 = 108.00
+>       assert final_price(100, 0, "general", is_member=True) == pytest.approx(108.00)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_price_work.py:84: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+app\price.py:40: in final_price
+    net = apply_discount(amount, rate)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+amount = 100, rate = 0
+
+    def apply_discount(amount, rate):
+        """满减后打折。amount: 原价（元，>=0）；rate: 折扣力度（0~0.30，超过上限抛 ValueError）"""
+        a, r = _d(amount), _d(rate)
+        if a < 0:
+            raise ValueError("amount must be >= 0")
+        if r <= 0 or r > MAX_DISCOUNT:
+>           raise ValueError("rate must be within 0..0.30")
+E           ValueError: rate must be within 0..0.30
+
+app\price.py:24: ValueError
+__________________ TestFinalPrice.test_member_not_below_zero __________________
+
+self = <test_price_work.TestFinalPrice object at 0x0000021D540C7CB0>
+
+    def test_member_not_below_zero(self):
+        # SPEC §3：减到负数按 0；2 + 0.12 = 2.12 − 5 < 0 → 0.00
+>       assert final_price(2, 0, "service", is_member=True) == pytest.approx(0.00)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_price_work.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+app\price.py:40: in final_price
+    net = apply_discount(amount, rate)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+amount = 2, rate = 0
+
+    def apply_discount(amount, rate):
+        """满减后打折。amount: 原价（元，>=0）；rate: 折扣力度（0~0.30，超过上限抛 ValueError）"""
+        a, r = _d(amount), _d(rate)
+        if a < 0:
+            raise ValueError("amount must be >= 0")
+        if r <= 0 or r > MAX_DISCOUNT:
+>           raise ValueError("rate must be within 0..0.30")
+E           ValueError: rate must be within 0..0.30
+
+app\price.py:24: ValueError
+=========================== short test summary info ===========================
+FAILED tests/test_price_work.py::TestApplyDiscount::test_boundary_rate_zero
+FAILED tests/test_price_work.py::TestApplyDiscount::test_rounding_half_up - V...
+FAILED tests/test_price_work.py::TestFinalPrice::test_member_minus_five - Val...
+FAILED tests/test_price_work.py::TestFinalPrice::test_member_not_below_zero
+[EXIT 1]
+========================================================================
+[2026-12-10 18:10:55] D:\zzz\test\00\venv\Scripts\python.exe -m pytest tests\test_price_work.py -q
+------------------------------------------------------------------------
+.................                                                        [100%]
+[EXIT 0]
+========================================================================
+[2026-12-10 18:17:40] D:\zzz\test\00\venv\Scripts\python.exe -m pytest tests\test_price_work.py -q
+------------------------------------------------------------------------
+........F.....F.F                                                        [100%]
+================================== FAILURES ===================================
+__________________________ TestCalcTax.test_general ___________________________
+
+self = <test_price_work.TestCalcTax object at 0x000002907681CBF0>
+
+    def test_general(self):
+        # SPEC §2：general 0.13
+>       assert calc_tax(100, "general") == pytest.approx(13.00)
+E       assert 13.01 == 13.0 ± 1.3e-05
+E         
+E         comparison failed
+E         Obtained: 13.01
+E         Expected: 13.0 ± 1.3e-05
+
+tests\test_price_work.py:55: AssertionError
+____________________ TestFinalPrice.test_member_minus_five ____________________
+
+self = <test_price_work.TestFinalPrice object at 0x000002907681DC10>
+
+    def test_member_minus_five(self):
+        # SPEC §3：折后 100 + 税 13 − 5 = 108.00
+>       assert final_price(100, 0, "general", is_member=True) == pytest.approx(108.00)
+E       assert 108.01 == 108.0 ± 1.1e-04
+E         
+E         comparison failed
+E         Obtained: 108.01
+E         Expected: 108.0 ± 1.1e-04
+
+tests\test_price_work.py:84: AssertionError
+_______________ TestFinalPrice.test_tax_is_on_discounted_price ________________
+
+self = <test_price_work.TestFinalPrice object at 0x00000290767F4B30>
+
+    def test_tax_is_on_discounted_price(self):
+        # SPEC §3：税按折后价 180 计（23.40），合计 203.40；若税按原价计会得 206.00
+>       assert final_price(200, 0.1, "general") == pytest.approx(203.40)
+E       assert 203.42 == 203.4 ± 2.0e-04
+E         
+E         comparison failed
+E         Obtained: 203.42
+E         Expected: 203.4 ± 2.0e-04
+
+tests\test_price_work.py:92: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_price_work.py::TestCalcTax::test_general - assert 13.01 == ...
+FAILED tests/test_price_work.py::TestFinalPrice::test_member_minus_five - ass...
+FAILED tests/test_price_work.py::TestFinalPrice::test_tax_is_on_discounted_price
+[EXIT 1]
+========================================================================
+[2026-12-10 18:18:31] D:\zzz\test\00\venv\Scripts\python.exe -m pytest tests\test_price_work.py -q
+------------------------------------------------------------------------
+.................                                                        [100%]
+[EXIT 0]
+========================================================================
+[2026-12-10 19:55:51] D:\zzz\test\00\venv\Scripts\python.exe -m pytest tests\test_price_work.py -q
+------------------------------------------------------------------------
+..................                                                       [100%]
+[EXIT 0]
+========================================================================
+[2026-12-10 19:57:31] D:\zzz\test\00\venv\Scripts\python.exe -m pytest tests\test_price_work.py -q
+------------------------------------------------------------------------
+.................F                                                       [100%]
+================================== FAILURES ===================================
+____________ TestM3Killer.test_tax_rounding_uses_discounted_price _____________
+
+self = <test_price_work.TestM3Killer object at 0x0000029C9E5ED910>
+
+    def test_tax_rounding_uses_discounted_price(self):
+        # 折后 1.03×0.9=0.927→0.93；税 0.93×0.13=0.1209→0.12；合计 1.05
+        # 若先税后折：(1.03+0.13)×0.9=1.044→1.04
+>       assert final_price(1.03, 0.1, "general") == pytest.approx(1.05)
+E       assert 1.04 == 1.05 ± 1.0e-06
+E         
+E         comparison failed
+E         Obtained: 1.04
+E         Expected: 1.05 ± 1.0e-06
+
+tests\test_price_work.py:104: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_price_work.py::TestM3Killer::test_tax_rounding_uses_discounted_price
+[EXIT 1]
+========================================================================
+[2026-12-10 20:15:55] D:\zzz\test\00\venv\Scripts\python.exe -m pytest tests\test_price_work.py -q --cov=app --cov-branch --cov-report=term-missing
+------------------------------------------------------------------------
+..................                                                       [100%]
+============================== warnings summary ===============================
+..\..\venv\Lib\site-packages\coverage\core.py:108
+  D:\zzz\test\00\venv\Lib\site-packages\coverage\core.py:108: CoverageWarning: Couldn't import C tracer: No module named 'coverage.tracer' (no-ctracer); see https://coverage.readthedocs.io/en/7.17.5/messages.html#warning-no-ctracer
+    warn(f"Couldn't import C tracer: {IMPORT_ERROR}", slug="no-ctracer", once=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=============================== tests coverage ================================
+_______________ coverage: platform win32, python 3.12.7-final-0 _______________
+
+Name           Stmts   Miss Branch BrPart  Cover   Missing
+----------------------------------------------------------
+app\price.py      32      0     14      0   100%
+----------------------------------------------------------
+TOTAL             32      0     14      0   100%
+[EXIT 0]
