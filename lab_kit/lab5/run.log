@@ -1,0 +1,25 @@
+...................F                                                     [100%]
+================================== FAILURES ===================================
+___________________ test_create_order_amount_rounds_half_up ___________________
+
+    def test_create_order_amount_rounds_half_up():
+        # 依据 F17 / F08：单价 0.125 × 1 = 0.125，ROUND_HALF_UP 保留 2 位应为 0.13
+        price = _get_price(4)
+        r = _post_order(4, 1)
+        assert r.status_code == 200
+        order = r.json()
+        _assert_order(order)
+        expected = _expected_amount(price, 1)
+>       assert Decimal(str(order["amount"])) == expected, (
+            "F17 规定 amount = 单价 × 数量，ROUND_HALF_UP 保留 2 位；"
+            "单价 %s × 1 的规格值应为 %s，实际返回 %s" % (price, expected, order["amount"])
+        )
+E       AssertionError: F17 规定 amount = 单价 × 数量，ROUND_HALF_UP 保留 2 位；单价 0.125 × 1 的规格值应为 0.13，实际返回 0.12
+E       assert Decimal('0.12') == Decimal('0.13')
+E        +  where Decimal('0.12') = Decimal('0.12')
+E        +    where '0.12' = str(0.12)
+
+tests\test_api.py:260: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_api.py::test_create_order_amount_rounds_half_up - Assertion...
+1 failed, 19 passed in 1.57s
