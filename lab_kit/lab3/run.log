@@ -1,0 +1,36 @@
+.........                                                                [100%]
+.........                                                                [100%]
+Name              Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------
+app\classify.py      17      0     12      2    93%   21->26, 32->35
+-------------------------------------------------------------
+TOTAL                17      0     12      2    93%
+............                                                             [100%]
+............                                                             [100%]
+Name              Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------
+app\classify.py      17      0     12      1    97%   21->26
+-------------------------------------------------------------
+TOTAL                17      0     12      1    97%
+............                                                             [100%]
+............F                                                            [100%]
+================================== FAILURES ===================================
+___________________________ test_retake_boundary_90 ___________________________
+
+    def test_retake_boundary_90():
+>       assert classify_score(90, is_retake=True) == "B"
+E       AssertionError: assert 'A' == 'B'
+E         
+E         - B
+E         + A
+
+tests\test_classify_work.py:36: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_classify_work.py::test_retake_boundary_90 - AssertionError:...
+.............                                                            [100%]
+.............                                                            [100%]
+Name              Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------
+app\classify.py      17      0     12      1    97%   21->26
+-------------------------------------------------------------
+TOTAL                17      0     12      1    97%
