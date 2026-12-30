@@ -1,0 +1,171 @@
+========================================================================
+[2026-12-30 17:27:29] D:\zzz\test\00\venv\Scripts\python.exe -V
+------------------------------------------------------------------------
+Python 3.12.7
+[EXIT 0]
+========================================================================
+[2026-12-30 17:27:39] D:\zzz\test\00\venv\Scripts\python.exe -m pip list
+------------------------------------------------------------------------
+Package            Version
+------------------ ----------
+blinker            1.9.0
+certifi            2026.11.20
+charset-normalizer 3.5.3
+click              8.5.1
+colorama           0.4.6
+coverage           7.18.1
+Flask              3.1.3
+idna               3.20
+iniconfig          2.3.1
+itsdangerous       2.2.0
+Jinja2             3.1.6
+MarkupSafe         3.0.4
+packaging          26.4
+pip                26.3.1
+pluggy             1.7.0
+Pygments           2.21.0
+pytest             9.0.3
+pytest-cov         7.1.0
+requests           2.34.2
+urllib3            2.8.0
+Werkzeug           3.1.9
+[EXIT 0]
+========================================================================
+[2026-12-30 17:27:49] D:\zzz\test\00\venv\Scripts\python.exe ..\check_env.py --no-ui
+------------------------------------------------------------------------
+工作目录: D:\zzz\test\00\lab_kit\lab6
+解释器:   D:\zzz\test\00\venv\Scripts\python.exe
+--------------------------------------------------------------------
+[PASS] Python 版本 - 3.12.7 (Windows AMD64)
+[PASS] 命令 git - D:\app\Git\cmd\git.EXE
+[PASS] 依赖 pytest - 9.0.3
+[PASS] 依赖 coverage - 7.18.1
+[PASS] 依赖 pytest-cov - 7.1.0
+[PASS] 依赖 flask - 3.1.3
+[PASS] 依赖 requests - 2.34.2
+[PASS] 磁盘空间 - 剩余 49.6 GB
+[PASS] 本地端口 5050（实验 5） - 可绑定
+[PASS] 本地端口 5001（实验 6） - 可绑定
+[PASS] 本地端口 8010（实验 8） - 可绑定
+[PASS] Git 身份 - 钟籽妍 <zhongziyan@mails.gdut.edu.cn>
+--------------------------------------------------------------------
+汇总: PASS 12 / FAIL 0 / SKIP 0
+
+环境就绪。请把本段输出提交到实验 0 的作业入口。
+提醒：实验 8（选修）需要本机 Chrome/Edge，或可联网下载 Chromium（约 150MB）；现在确认好，别到当天才发现。
+[EXIT 0]
+========================================================================
+[2026-12-30 17:28:49] D:\zzz\test\00\venv\Scripts\python.exe preflight.py
+------------------------------------------------------------------------
+== 对照词命中数（同一服务进程；以这里的结果为准） ==
+kw=item-0001 status=200 total=208  items=20 body_bytes=675
+kw=item      status=200 total=0    items=0  body_bytes=25
+kw=zzzz      status=200 total=0    items=0  body_bytes=25
+
+== 单请求延迟基线（顺序请求，无并发；预热 3 次后测 20 次） ==
+/api/products                    N=20 平均=11.01ms 中位=14.98ms P90=15.82ms 最小=1.50ms 最大=24.07ms
+  单连接理论吞吐 ≈ 66.7 QPS（1000 / 中位延迟）
+/api/search?kw=item-0001         N=20 平均=65.15ms 中位=68.34ms P90=78.07ms 最小=51.49ms 最大=79.89ms
+  单连接理论吞吐 ≈ 14.6 QPS（1000 / 中位延迟）
+/api/search?kw=zzzz              N=20 平均=37.40ms 中位=30.65ms P90=49.01ms 最小=27.87ms 最大=49.85ms
+  单连接理论吞吐 ≈ 32.6 QPS（1000 / 中位延迟）
+[EXIT 0]
+========================================================================
+[2026-12-30 19:17:00] D:\zzz\test\00\venv\Scripts\python.exe load.py --concurrency 5 --duration 60 --out raw\light_c5.csv
+------------------------------------------------------------------------
+并发=5 时长=60s 总请求=269513 成功=269513 错误=0
+TPS=4491.77 平均=1.1ms P90=1.7ms 中位=1.0ms 错误率=0.00%
+明细已写入 raw\light_c5.csv （成功 269513 行 + 失败 0 行）
+[EXIT 0]
+========================================================================
+[2026-12-30 19:22:05] D:\zzz\test\00\venv\Scripts\python.exe load.py --concurrency 20 --duration 60 --out raw\light_c20.csv
+------------------------------------------------------------------------
+并发=20 时长=60s 总请求=275893 成功=275893 错误=0
+TPS=4597.73 平均=4.3ms P90=7.4ms 中位=3.9ms 错误率=0.00%
+明细已写入 raw\light_c20.csv （成功 275893 行 + 失败 0 行）
+[EXIT 0]
+========================================================================
+[2026-12-30 19:23:39] D:\zzz\test\00\venv\Scripts\python.exe load.py --concurrency 20 --duration 60 --path /api/search?kw=item-0001 --out raw\heavy_c20.csv
+------------------------------------------------------------------------
+并发=20 时长=61s 总请求=1095 成功=1073 错误=22
+TPS=17.73 平均=1021.5ms P90=1879.8ms 中位=864.5ms 错误率=2.01%
+明细已写入 raw\heavy_c20.csv （成功 1073 行 + 失败 22 行）
+[EXIT 0]
+========================================================================
+[2026-12-30 19:28:41] D:\zzz\test\00\venv\Scripts\python.exe load.py --concurrency 20 --duration 60 --path /api/search?kw=zzzz --out raw\heavy_c20_nohit.csv
+------------------------------------------------------------------------
+并发=20 时长=60s 总请求=2071 成功=2068 错误=3
+TPS=34.24 平均=575.5ms P90=1213.8ms 中位=416.9ms 错误率=0.14%
+明细已写入 raw\heavy_c20_nohit.csv （成功 2068 行 + 失败 3 行）
+[EXIT 0]
+========================================================================
+[2026-12-30 19:29:45] D:\zzz\test\00\venv\Scripts\python.exe verify_raw.py raw\light_c5.csv raw\light_c20.csv raw\heavy_c20.csv raw\heavy_c20_nohit.csv
+------------------------------------------------------------------------
+================================================================
+file: raw\light_c5.csv
+rows=269513 ok=269513 err=0
+err_types={}
+error_rate=0.00%
+latency_ms: mean=1.11 median=1.03 p90=1.65 min=0.30 max=38.03
+note: TPS 用 load.py 打印值；CSV 只有明细，不含 wall time。
+================================================================
+file: raw\light_c20.csv
+rows=275893 ok=275893 err=0
+err_types={}
+error_rate=0.00%
+latency_ms: mean=4.35 median=3.93 p90=7.37 min=0.32 max=86.14
+note: TPS 用 load.py 打印值；CSV 只有明细，不含 wall time。
+================================================================
+file: raw\heavy_c20.csv
+rows=1095 ok=1073 err=22
+err_types={'TimeoutError': 22}
+error_rate=2.01%
+latency_ms: mean=1021.54 median=864.53 p90=1879.81 min=114.38 max=5274.63
+note: TPS 用 load.py 打印值；CSV 只有明细，不含 wall time。
+================================================================
+file: raw\heavy_c20_nohit.csv
+rows=2071 ok=2068 err=3
+err_types={'TimeoutError': 3}
+error_rate=0.14%
+latency_ms: mean=575.45 median=416.88 p90=1213.79 min=45.90 max=4937.72
+note: TPS 用 load.py 打印值；CSV 只有明细，不含 wall time。
+[EXIT 0]
+========================================================================
+[2026-12-30 19:56:53] D:\zzz\test\00\venv\Scripts\python.exe load.py --concurrency 5 --duration 60 --out raw\light_c5.csv
+------------------------------------------------------------------------
+并发=5 时长=60s 总请求=267422 成功=267422 错误=0
+TPS=4456.94 平均=1.1ms P90=1.7ms 中位=1.0ms 错误率=0.00%
+明细已写入 raw\light_c5.csv （成功 267422 行 + 失败 0 行）
+[EXIT 0]
+========================================================================
+[2026-12-30 20:33:29] D:\zzz\test\00\venv\Scripts\python.exe verify_raw.py raw\light_c5.csv raw\light_c20.csv raw\heavy_c20.csv raw\heavy_c20_nohit.csv
+------------------------------------------------------------------------
+================================================================
+file: raw\light_c5.csv
+rows=267422 ok=267422 err=0
+err_types={}
+error_rate=0.00%
+latency_ms: mean=1.12 median=1.04 p90=1.66 min=0.29 max=31.39
+note: TPS 用 load.py 打印值；CSV 只有明细，不含 wall time。
+================================================================
+file: raw\light_c20.csv
+rows=275893 ok=275893 err=0
+err_types={}
+error_rate=0.00%
+latency_ms: mean=4.35 median=3.93 p90=7.37 min=0.32 max=86.14
+note: TPS 用 load.py 打印值；CSV 只有明细，不含 wall time。
+================================================================
+file: raw\heavy_c20.csv
+rows=1095 ok=1073 err=22
+err_types={'TimeoutError': 22}
+error_rate=2.01%
+latency_ms: mean=1021.54 median=864.53 p90=1879.81 min=114.38 max=5274.63
+note: TPS 用 load.py 打印值；CSV 只有明细，不含 wall time。
+================================================================
+file: raw\heavy_c20_nohit.csv
+rows=2071 ok=2068 err=3
+err_types={'TimeoutError': 3}
+error_rate=0.14%
+latency_ms: mean=575.45 median=416.88 p90=1213.79 min=45.90 max=4937.72
+note: TPS 用 load.py 打印值；CSV 只有明细，不含 wall time。
+[EXIT 0]
