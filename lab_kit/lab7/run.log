@@ -1,0 +1,110 @@
+========================================================================
+[2026-12-31 01:44:40] D:\zzz\test\00\venv\Scripts\python.exe -V
+------------------------------------------------------------------------
+Python 3.12.7
+[EXIT 0]
+========================================================================
+[2026-12-31 01:44:51] D:\zzz\test\00\venv\Scripts\python.exe -m pip list
+------------------------------------------------------------------------
+Package            Version
+------------------ ----------
+blinker            1.9.0
+certifi            2026.11.20
+charset-normalizer 3.5.3
+click              8.5.1
+colorama           0.4.6
+coverage           7.18.1
+Flask              3.1.3
+idna               3.20
+iniconfig          2.3.1
+itsdangerous       2.2.0
+Jinja2             3.1.6
+MarkupSafe         3.0.4
+packaging          26.4
+pip                26.3.1
+pluggy             1.7.0
+Pygments           2.21.0
+pytest             9.0.3
+pytest-cov         7.1.0
+requests           2.34.2
+urllib3            2.8.0
+Werkzeug           3.1.9
+[EXIT 0]
+========================================================================
+[2026-12-31 01:45:02] D:\zzz\test\00\venv\Scripts\python.exe ..\check_env.py --no-ui
+------------------------------------------------------------------------
+工作目录: D:\zzz\test\00\lab_kit\lab7
+解释器:   D:\zzz\test\00\venv\Scripts\python.exe
+--------------------------------------------------------------------
+[PASS] Python 版本 - 3.12.7 (Windows AMD64)
+[PASS] 命令 git - D:\app\Git\cmd\git.EXE
+[PASS] 依赖 pytest - 9.0.3
+[PASS] 依赖 coverage - 7.18.1
+[PASS] 依赖 pytest-cov - 7.1.0
+[PASS] 依赖 flask - 3.1.3
+[PASS] 依赖 requests - 2.34.2
+[PASS] 磁盘空间 - 剩余 49.2 GB
+[PASS] 本地端口 5050（实验 5） - 可绑定
+[PASS] 本地端口 5001（实验 6） - 可绑定
+[PASS] 本地端口 8010（实验 8） - 可绑定
+[PASS] Git 身份 - 钟籽妍 <zhongziyan@mails.gdut.edu.cn>
+--------------------------------------------------------------------
+汇总: PASS 12 / FAIL 0 / SKIP 0
+
+环境就绪。请把本段输出提交到实验 0 的作业入口。
+提醒：实验 8（选修）需要本机 Chrome/Edge，或可联网下载 Chromium（约 150MB）；现在确认好，别到当天才发现。
+[EXIT 0]
+========================================================================
+[2026-12-31 01:45:19] D:\zzz\test\00\venv\Scripts\python.exe -m pytest -q
+------------------------------------------------------------------------
+FFFF.                                                                    [100%]
+================================== FAILURES ===================================
+____________________________ test_deposit_rounding ____________________________
+
+bank = <app.bank.Bank object at 0x000001806244BB90>
+
+    def test_deposit_rounding(bank):
+        bank.deposit("A", 0.005)
+>       assert bank.accounts["A"]["balance"] == 100.01     # 期望四舍五入到分
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert 100.005 == 100.01
+
+tests\test_bank.py:20: AssertionError
+____________________________ test_minimum_balance _____________________________
+
+bank = <app.bank.Bank object at 0x000001806244AFC0>
+
+    def test_minimum_balance(bank):
+>       with pytest.raises(BankError) as e:
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'app.bank.BankError'>
+
+tests\test_bank.py:24: Failed
+_______________________ test_transfer_to_frozen_account _______________________
+
+bank = <app.bank.Bank object at 0x00000180624641D0>
+
+    def test_transfer_to_frozen_account(bank):
+        bank.freeze("B")
+>       with pytest.raises(BankError) as e:
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'app.bank.BankError'>
+
+tests\test_bank.py:31: Failed
+________________________ test_freeze_writes_audit_txn _________________________
+
+bank = <app.bank.Bank object at 0x0000018062464A40>
+
+    def test_freeze_writes_audit_txn(bank):
+        bank.freeze("A")
+>       assert any(t["type"] == "freeze" for t in bank.statement("A"))
+E       assert False
+E        +  where False = any(<generator object test_freeze_writes_audit_txn.<locals>.<genexpr> at 0x00000180624598A0>)
+
+tests\test_bank.py:38: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_bank.py::test_deposit_rounding - assert 100.005 == 100.01
+FAILED tests/test_bank.py::test_minimum_balance - Failed: DID NOT RAISE <clas...
+FAILED tests/test_bank.py::test_transfer_to_frozen_account - Failed: DID NOT ...
+FAILED tests/test_bank.py::test_freeze_writes_audit_txn - assert False
+[EXIT 1]
