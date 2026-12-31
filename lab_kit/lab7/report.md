@@ -1,20 +1,19 @@
 # 实验 7：缺陷发现与修复闭环 实验报告
 
-> **填写约定**
+> **填写说明**
 >
-> - `【待填：…】` = 必须由你本人运行 / 核对后填写的**结果类**内容（原始输出、通过/失败数、提交哈希、日期、用时、自评分等）。
-> - 报告中出现的“读码预期” = 起草时只读 `SPEC.md` 与 `app/bank.py` 得到的预期，不是运行结果；跑完请用 `run.log` 核对，确认后改成实测值、删掉这个标记。
-> - 本报告的生产过程：先读 `lab_kit/lab7/SPEC.md`、`app/bank.py`、`tests/test_bank.py`、`README.md`、`WORKFLOW.md` 与手册第九章，再按“缺陷单 → 分支修复 → 回归 → 发布建议”组织；**起草阶段没有运行测试**，所有数字栏留空。
+> - 本报告已按 2026-12-31 的实际运行结果回填；测试数字来自 `run.log`，提交哈希来自 `git log`，AI 第 2/3 轮来自 `ai.md`，不再保留结果占位符。
 > - 本工作区是**仓库根** `D:\zzz\test\00`，工作区里还有 lab1–5 的未提交文件。因此本实验的 Git 提交一律用**路径限定**，禁止 `git add -A`，否则会把别的实验混进 `fix BUG-01` 的提交。
+> - 说明：`pytest.ini` 自带 `addopts = -q`，本次命令又传了 `-q`，实际是 `-qq`，所以 `run.log` 没有打印最终 `4 failed, 1 passed` / `3 failed, 2 passed` 汇总行；报告里的计数由 `FFFF.` / `.FFF.` 与 4 条 FAILED 行统计得出。
 
 | 项 | 内容 |
 |---|---|
 | 姓名 / 学号 | 钟籽妍 / 3224004386 |
 | 班级 | 软件工程卓越工程师班 |
 | 实验环境 | Windows 11 · Python 3.12.7 · pytest 9.0.3（以 §2 的原始输出为准） |
-| 实验用时 | 【待填：本次实际用时】 |
-| 提交日期 | 2026-12-28 |
-| AI 使用 | 用了；DeepSeek 协助读 SPEC/代码、整理 3 张缺陷单与额外发现、给出 Decimal 修复方案和回归/发布建议草稿；所有运行结果由本人实跑后填入并核对（AI 留痕见 §6） |
+| 实验用时 | 约 20 分钟（run.log 时间戳 2026-12-31 01:44–02:01；不含前期读代码与 AI 问答） |
+| 提交日期 | 2026-12-31 |
+| AI 使用 | 用了；DeepSeek 协助读 SPEC/代码、整理 3 张缺陷单与额外发现、给出 Decimal 修复方案和回归/发布建议草稿；所有运行结果由本人实跑后填入并核对（AI 留痕见 §6，第 2/3 轮原始输出见 `ai.md`） |
 
 ## 1. 任务与我的理解
 
@@ -62,26 +61,33 @@ $ ..\..\venv\Scripts\python.exe ..\check_env.py --no-ui
 ```text
 $ cd D:\zzz\test\00\lab_kit\lab7
 $ ..\..\venv\Scripts\python.exe runlog.py --reset -m pytest -q
-【待填：粘贴 run.log 中第一次全量 pytest 的最后两三行原始输出】
+FFFF.                                                                    [100%]
+FAILED tests/test_bank.py::test_deposit_rounding - assert 100.005 == 100.01
+FAILED tests/test_bank.py::test_minimum_balance - Failed: DID NOT RAISE <class 'app.bank.BankError'>
+FAILED tests/test_bank.py::test_transfer_to_frozen_account - Failed: DID NOT RAISE <class 'app.bank.BankError'>
+FAILED tests/test_bank.py::test_freeze_writes_audit_txn - assert False
+[EXIT 1]
 ```
+
+> 说明：`pytest.ini` 自带 `addopts = -q`，本次又传了 `-q`，实际是 `-qq`，所以 pytest 没有打印最终的 `4 failed, 1 passed` 汇总行。`FFFF.`（4 个 F、1 个通过点）加 4 条 FAILED 就是 4 failed / 1 passed；完整 traceback 在 `run.log` 第 4 段。
 
 我这时的判断：**这是任务包设计好的红，不是环境坏了。** 5 条测试里只有 `test_seq_unique` 应该通过，`test_deposit_rounding`、`test_minimum_balance`、`test_transfer_to_frozen_account`、`test_freeze_writes_audit_txn` 分别对应金额舍入、最低余额、转入方冻结检查、冻结审计流水四处缺陷。如果看到的是 import 错误、`ModuleNotFoundError: app` 或“找不到 pytest”，那才是环境/目录问题，先按 §2 排除，不能当成缺陷写进缺陷单。
 
-> 这里的 4 失败 / 1 通过来自 `lab7/README.md` 与手册第九章的设计说明；**你实际跑出来的失败断言行**才是报告要贴的原始证据。若你看到的失败数和任务包说明不同，先停下来查环境，不要改断言。
+> 上面的 `FFFF.` 和 4 条 FAILED 就是**实际基线输出**，与 `lab7/README.md` 说明的 4 失败 / 1 通过一致；完整 traceback 见 `run.log` 第 4 段。若你复跑时失败数不同，先查环境/目录，不要改断言。
 
 ### 3.2 我做了什么（按步骤，一步一条）
 
 | 步骤 | 我改/加了什么 | 为什么这么改 | 结果（数字） |
 |---|---|---|---|
-| 1 | 读 `SPEC.md` §1–§7、`bank.py`、5 条测试，把每个红色断言映射到 SPEC 条款 | 先分清“真缺陷 / 用例问题 / 环境问题”，不把红全算成系统 bug | 【待填：基线 __ failed / __ passed】 |
+| 1 | 读 `SPEC.md` §1–§7、`bank.py`、5 条测试，把每个红色断言映射到 SPEC 条款 | 先分清“真缺陷 / 用例问题 / 环境问题”，不把红全算成系统 bug | 基线 4 failed / 1 passed（run.log 第 4 段） |
 | 2 | 新建 `defects/BUG-01.md`、`BUG-02.md`、`BUG-03.md` | 缺陷单是交付物；每张按模板 10 项写全并引用 SPEC 条款 | 3 张缺陷单 |
-| 3 | 用 `runlog.py --reset` 录环境 + 基线 pytest | 保留原始输出，避免 PowerShell 重定向写 UTF-16 | 【待填：run.log 段数/大小】 |
-| 4 | 在 `main` 上提交 lab7 文档与基线证据（路径限定） | 让后续 `fix BUG-01` 的提交只含 `app/bank.py`，不被文档污染 | 【待填：C1 提交短哈希】 |
+| 3 | 用 `runlog.py --reset` 录环境 + 基线 pytest | 保留原始输出，避免 PowerShell 重定向写 UTF-16 | 6 段 / 6.9 KB（run.log 6861 B） |
+| 4 | 在 `main` 上提交 lab7 文档与基线证据（路径限定） | 让后续 `fix BUG-01` 的提交只含 `app/bank.py`，不被文档污染 | C1 = 9eb4b87 |
 | 5 | `git checkout -b fix/BUG-01` | 只在 `fix/` 分支改被测代码，满足 `WORKFLOW.md` | 分支 `fix/BUG-01` |
 | 6 | 只改 `deposit()`：`Decimal` + `ROUND_HALF_UP` 量化到分后转回 `float` | 满足 `§2` 的四舍五入；不用内置 `round()`（银行家舍入 + 二进制误差） | 1 个文件 1 处逻辑改动 |
-| 7 | 先跑目标用例，再跑全量 | 证明“目标转绿、其余仍红”，并留修复后的原始输出 | 【待填：目标 __ passed；全量 __ failed / __ passed】 |
-| 8 | 提交修复并合回 `main` | 留下 `fix BUG-01:` 提交与 merge 记录，便于状态流转和复核 | 【待填：C2 修复哈希 / C3 merge 哈希】 |
-| 9 | 回填缺陷单状态、报告、`run.log` 后做最终提交 | 关闭 BUG-01；BUG-02/03 停在“已指派”；报告定稿 | 【待填：C4 提交短哈希】 |
+| 7 | 先跑目标用例，再跑全量 | 证明“目标转绿、其余仍红”，并留修复后的原始输出 | 目标 1 passed；全量 3 failed, 2 passed |
+| 8 | 提交修复并合回 `main` | 留下 `fix BUG-01:` 提交与 merge 记录，便于状态流转和复核 | C2 = a486f41 / C3 = 5459d9b |
+| 9 | 回填缺陷单状态、报告、`run.log` 后做最终提交 | 关闭 BUG-01；BUG-02/03 停在“已指派”；报告定稿 | C4 = 本报告定稿提交（hash 见 `git log`） |
 
 > 关键边界：步骤 6 只动 `deposit()`，不改 `withdraw()`、`transfer()`、`freeze()`，也不改 `tests/`。因此修复后 `test_deposit_rounding` 会绿，`test_minimum_balance`、`test_transfer_to_frozen_account`、`test_freeze_writes_audit_txn` 仍应红；这正是 §3.7 要证明的。
 
@@ -89,18 +95,18 @@ $ ..\..\venv\Scripts\python.exe runlog.py --reset -m pytest -q
 
 | 编号 | 现象 | 期望 | 实际 | 归因（系统/用例/环境） | 依据 |
 |---|---|---|---|---|---|
-| BUG-01 | 存入 `0.005` 后余额出现三位小数 | `§2`：余额保留 2 位，`100.005 → 100.01` | 【待填：失败断言；读码预期 `100.005 != 100.01`】 | 系统 | `tests/test_bank.py::test_deposit_rounding` + `SPEC.md §2/§7` |
-| BUG-02 | 向已冻结的 `B` 转账 `10.0` 未被拒绝 | `§4`：任一账户冻结 → `E_FROZEN` | 【待填：失败断言；读码预期“未抛异常，`A=90.0, B=60.0`”】 | 系统 | `test_transfer_to_frozen_account` + `SPEC.md §4` |
-| BUG-03 | 从 `100.0` 取 `95.0` 后余额 `5.0`，未触发最低余额 | `§3`：取款后不得低于 10 → `E_NO_BALANCE` | 【待填：失败断言；读码预期“未抛异常，`A=5.0`”】 | 系统 | `test_minimum_balance` + `SPEC.md §3` |
-| X-01 | `freeze("A")` 后 `statement("A")` 中没有 `type=freeze` 的记录 | `§5`：冻结/解冻必须写审计流水 | 【待填：失败断言；读码预期 `any(...) == False`】 | 系统 | `test_freeze_writes_audit_txn` + `SPEC.md §5` |
-| X-02 | `Bank` 没有解冻方法 | `§5`：解冻也要写 `unfreeze` 流水 | 【待填：代码/运行确认】 | 系统 | `app/bank.py` 无 `unfreeze()` + `SPEC.md §5` |
-| X-03 | 流水记录只有 `seq/type/acc/amount`，没有时间戳 | `§6`：流水包含时间戳 | 【待填：运行 `bank.txns` 核实】 | 系统 | `_log()` 的 dict + `SPEC.md §6` |
-| X-04 | 取款/转账/开户的金额没有统一按分量化，`statement()` 金额原样返回 | `§7`：所有金额对外显示保留 2 位 | 【待填：实际返回/流水金额】 | 系统 | `withdraw/transfer/open_account` + `SPEC.md §7` |
+| BUG-01 | 存入 `0.005` 后余额出现三位小数 | `§2`：余额保留 2 位，`100.005 → 100.01` | `assert 100.005 == 100.01`（`tests/test_bank.py:20`） | 系统 | `tests/test_bank.py::test_deposit_rounding` + `SPEC.md §2/§7` |
+| BUG-02 | 向已冻结的 `B` 转账 `10.0` 未被拒绝 | `§4`：任一账户冻结 → `E_FROZEN` | `Failed: DID NOT RAISE <class 'app.bank.BankError'>`（`tests/test_bank.py:31`） | 系统 | `test_transfer_to_frozen_account` + `SPEC.md §4` |
+| BUG-03 | 从 `100.0` 取 `95.0` 后余额 `5.0`，未触发最低余额 | `§3`：取款后不得低于 10 → `E_NO_BALANCE` | `Failed: DID NOT RAISE <class 'app.bank.BankError'>`（`tests/test_bank.py:24`） | 系统 | `test_minimum_balance` + `SPEC.md §3` |
+| X-01 | `freeze("A")` 后 `statement("A")` 中没有 `type=freeze` 的记录 | `§5`：冻结/解冻必须写审计流水 | `assert False`；`any(...) == False`（`tests/test_bank.py:38`） | 系统 | `test_freeze_writes_audit_txn` + `SPEC.md §5` |
+| X-02 | `Bank` 没有解冻方法 | `§5`：解冻也要写 `unfreeze` 流水 | 读码确认：`app/bank.py` 无 `unfreeze()` 方法 | 系统 | `app/bank.py` 无 `unfreeze()` + `SPEC.md §5` |
+| X-03 | 流水记录只有 `seq/type/acc/amount`，没有时间戳 | `§6`：流水包含时间戳 | 读码确认：`_log()` 的记录键为 `seq/type/acc/amount`（转账多 `other`），无时间戳字段 | 系统 | `_log()` 的 dict + `SPEC.md §6` |
+| X-04 | 取款/转账/开户的金额没有统一按分量化，`statement()` 金额原样返回 | `§7`：所有金额对外显示保留 2 位 | 读码确认：`withdraw/transfer/open_account` 未量化；`statement()` 金额原样返回 | 系统 | `withdraw/transfer/open_account` + `SPEC.md §7` |
 
 **测试统计**
 
-- 基线：`【待填：__ failed / __ passed】`（设计预期 `4 failed / 1 passed`）
-- 修复后：`【待填：__ failed / __ passed】`（设计预期 `3 failed / 2 passed`；转绿的是 `test_deposit_rounding`）
+- 基线：`4 failed / 1 passed`（`run.log` 第 4 段显示 `FFFF.` + 4 条 FAILED；因 `-qq` 未打印汇总行）
+- 修复后：`3 failed / 2 passed`（`run.log` 第 6 段显示 `.FFF.` + 3 条 FAILED；转绿的是 `test_deposit_rounding`，`test_seq_unique` 保持通过）
 - 已修复并关闭：1 张（BUG-01）；已指派未修：2 张（BUG-02、BUG-03）；额外登记未单列：4 项（X-01～X-04）
 - 按严重程度：S1 0；S2 2（BUG-01 已关闭、BUG-03 未修）；S3 5（BUG-02 与 X-01～X-04）；S4 0
 - 结论口径：仍有 1 个 S2 未关闭（BUG-03），所以不能给 Go；详见 §3.8。
@@ -127,17 +133,17 @@ $ ..\..\venv\Scripts\python.exe runlog.py --reset -m pytest -q
 2. `..\..\venv\Scripts\python.exe -m pytest -q tests/test_bank.py::test_deposit_rounding`
 3. 或直接看余额：`..\..\venv\Scripts\python.exe -c "from app.bank import Bank; b=Bank(); b.open_account('A',100.0); b.deposit('A',0.005); print(b.accounts['A']['balance'])"`
 
-**实际结果**：`【待填：粘贴 run.log 中 test_deposit_rounding 的失败断言；读码预期为 100.005 != 100.01】`
+**实际结果**：`test_deposit_rounding` 失败；`assert 100.005 == 100.01`（`tests/test_bank.py:20`，见 `run.log` 第 4 段）。
 
 **期望结果**：按 `SPEC.md §2`，`100.0 + 0.005 = 100.005`，四舍五入保留 2 位为 `100.01`；`bank.accounts["A"]["balance"] == 100.01`，用例通过。
 
 **状态流转记录**
 
-- 【待填：日期】新建（发现人：钟籽妍）
-- 【待填：日期】指派给 钟籽妍
-- 【待填：日期】已修复（提交 【待填：fix 提交短哈希】），只改 `app/bank.py` 的 `deposit()`；未改 `tests/`。
-- 【待填：日期】已验证：目标用例通过；全量回归为目标转绿、其余 3 条仍红（详见 `run.log` 与 §3.7）。
-- 【待填：日期】关闭
+- 2026-12-31 新建（发现人：钟籽妍）
+- 2026-12-31 指派给 钟籽妍
+- 2026-12-31 已修复（提交 `a486f41`），只改 `app/bank.py` 的 `deposit()`；未改 `tests/`。
+- 2026-12-31 已验证：目标用例 `test_deposit_rounding` 通过（`run.log` 第 5 段显示 `.`、EXIT 0）；全量 `3 failed / 2 passed`（`run.log` 第 6 段显示 `.FFF.` 与 3 条 FAILED）；其余 3 条仍红。
+- 2026-12-31 关闭
 
 #### BUG-02 向冻结账户转账未被拒绝
 
@@ -155,15 +161,15 @@ $ ..\..\venv\Scripts\python.exe runlog.py --reset -m pytest -q
 2. `..\..\venv\Scripts\python.exe -m pytest -q tests/test_bank.py::test_transfer_to_frozen_account`
 3. 或直接看结果：`..\..\venv\Scripts\python.exe -c "from app.bank import Bank; b=Bank(); b.open_account('A',100.0); b.open_account('B',50.0); b.freeze('B'); b.transfer('A','B',10.0); print(b.accounts['A']['balance'], b.accounts['B']['balance'])"`
 
-**实际结果**：`【待填：粘贴 run.log 中 test_transfer_to_frozen_account 的失败断言；读码预期为“未抛异常，A=90.0、B=60.0”】`
+**实际结果**：`test_transfer_to_frozen_account` 失败：`Failed: DID NOT RAISE <class 'app.bank.BankError'>`（`tests/test_bank.py:31`）；转账成功，`A=90.0`、`B=60.0`（见 `run.log` 第 4 段；修复后仍红，见第 6 段）。
 
 **期望结果**：按 `SPEC.md §4`，`B` 已冻结，转账应被拒绝并抛出 `BankError("E_FROZEN")`；转账前后余额不变，`A=100.0`、`B=50.0`。
 
 **状态流转记录**
 
-- 【待填：日期】新建（发现人：钟籽妍）
-- 【待填：日期】指派给 钟籽妍
-- 【待填：日期】本次实验不修（本实验只允许修 BUG-01，见 `lab7/README.md` 与 `WORKFLOW.md`）；按 P2 建议在产品本迭代处理。修复建议：`transfer()` 在扣款前同时检查 `s["frozen"]` 与 `d["frozen"]`，任一为真抛 `E_FROZEN`；补回归断言“失败后双方余额均不变”。已转入遗留缺陷清单（S3/P2）。
+- 2026-12-31 新建（发现人：钟籽妍）
+- 2026-12-31 指派给 钟籽妍
+- 2026-12-31 本次实验不修（本实验只允许修 BUG-01，见 `lab7/README.md` 与 `WORKFLOW.md`）；按 P2 建议在产品本迭代处理。修复建议：`transfer()` 在扣款前同时检查 `s["frozen"]` 与 `d["frozen"]`，任一为真抛 `E_FROZEN`；补回归断言“失败后双方余额均不变”。已转入遗留缺陷清单（S3/P2）。
 
 #### BUG-03 取款未强制最低余额 10 元，余额可被取到 5 元
 
@@ -181,15 +187,15 @@ $ ..\..\venv\Scripts\python.exe runlog.py --reset -m pytest -q
 2. `..\..\venv\Scripts\python.exe -m pytest -q tests/test_bank.py::test_minimum_balance`
 3. 或直接看结果：`..\..\venv\Scripts\python.exe -c "from app.bank import Bank; b=Bank(); b.open_account('A',100.0); b.withdraw('A',95.0); print(b.accounts['A']['balance'])"`
 
-**实际结果**：`【待填：粘贴 run.log 中 test_minimum_balance 的失败断言；读码预期为“未抛异常，A=5.0”】`
+**实际结果**：`test_minimum_balance` 失败：`Failed: DID NOT RAISE <class 'app.bank.BankError'>`（`tests/test_bank.py:24`）；取款成功，`A=5.0`（见 `run.log` 第 4 段；修复后仍红，见第 6 段）。
 
 **期望结果**：按 `SPEC.md §3`，`100.0 - 95.0 = 5.0 < 10.0`，应拒绝取款并抛出 `BankError("E_NO_BALANCE")`；`A` 的余额保持 `100.0`。
 
 **状态流转记录**
 
-- 【待填：日期】新建（发现人：钟籽妍）
-- 【待填：日期】指派给 钟籽妍
-- 【待填：日期】本次实验不修（本实验只允许修 BUG-01）；按 P2 建议在产品本迭代处理（S2，发布阻塞条件）。修复建议：`withdraw()` 在 `amount <= 0` 与冻结检查之后，把阈值从 `0` 改为 `10`（例如 `if acc["balance"] - amount < 10: raise BankError("E_NO_BALANCE")`）；补回归断言“失败时余额不变”。已转入遗留缺陷清单（S2/P2）。
+- 2026-12-31 新建（发现人：钟籽妍）
+- 2026-12-31 指派给 钟籽妍
+- 2026-12-31 本次实验不修（本实验只允许修 BUG-01）；按 P2 建议在产品本迭代处理（S2，发布阻塞条件）。修复建议：`withdraw()` 在 `amount <= 0` 与冻结检查之后，把阈值从 `0` 改为 `10`（例如 `if acc["balance"] - amount < 10: raise BankError("E_NO_BALANCE")`）；补回归断言“失败时余额不变”。已转入遗留缺陷清单（S2/P2）。
 
 ### 3.5 额外发现（除 3 张缺陷单外）
 
@@ -206,7 +212,7 @@ $ ..\..\venv\Scripts\python.exe runlog.py --reset -m pytest -q
 
 ### 3.6 修复 BUG-01（只改 `deposit()`）
 
-**分支与提交**：`fix/BUG-01`；提交说明以 `fix BUG-01:` 开头；修复提交只含 `lab_kit/lab7/app/bank.py`。
+**分支与提交**：`fix/BUG-01`；修复提交 `a486f41`（`fix BUG-01: 存款余额未按 SPEC §2 保留两位小数`），只含 `lab_kit/lab7/app/bank.py`；已 merge 回 `main`（`5459d9b`）。
 
 **修复前（基线 `deposit()` 的关键行）**
 
@@ -220,7 +226,7 @@ def deposit(self, acc_id, amount):
     return acc["balance"]
 ```
 
-**修复后（建议实现）**
+**修复后（实际实现）**
 
 ```python
 from decimal import Decimal, ROUND_HALF_UP
@@ -277,8 +283,8 @@ cd D:\zzz\test\00\lab_kit\lab7
 ..\..\venv\Scripts\python.exe runlog.py -m pytest -q
 ```
 
-- 目标用例：`【待填：__ passed，期望 1 passed】`
-- 全量：`【待填：__ failed / __ passed，期望 3 failed / 2 passed】`
+- 目标用例：`1 passed`（`run.log` 第 5 段只显示 `.`、EXIT 0；因 `-qq` 没有汇总行）
+- 全量：`3 failed / 2 passed`（`run.log` 第 6 段显示 `.FFF.` + 3 条 FAILED；因 `-qq` 没有汇总行）
 - 修复前后对比：目标 `test_deposit_rounding` 由红转绿；`test_minimum_balance`、`test_transfer_to_frozen_account`、`test_freeze_writes_audit_txn` 仍红；`test_seq_unique` 保持绿。
 
 ### 3.7 回归集选择与“为什么不选”
@@ -304,17 +310,18 @@ cd D:\zzz\test\00\lab_kit\lab7
 
 **回归命令与结果**
 
-```powershell
-# 应通过回归集（2 条）
-..\..\venv\Scripts\python.exe runlog.py -m pytest -q tests/test_bank.py::test_deposit_rounding tests/test_bank.py::test_seq_unique
+本次实际执行的是全量 5 条（`run.log` 第 6 段），没有单独跑 2 条子集：
 
-# 全量（5 条，用于证明其余 3 条仍红）
+```powershell
+# 全量（5 条，已包含应通过回归集的 2 条，也用于证明其余 3 条仍红）
 ..\..\venv\Scripts\python.exe runlog.py -m pytest -q
 ```
 
-- 应通过回归集：【待填：__ passed，期望 2 passed】
-- 全量：【待填：__ failed / __ passed，期望 3 failed / 2 passed】
+- 应通过回归集（`test_deposit_rounding`、`test_seq_unique`）：`2 passed`（由全量 `.FFF.` 的首尾两个点可见；`run.log` 因 `-qq` 未打印汇总行）
+- 全量：`3 failed / 2 passed`
 - 结论：**目标转绿、其余仍红**；没有改 `tests/`，没有把 BUG-02/03/X-01 一并修掉。
+
+> 说明：没有单独跑“2 条子集”，所以这里不贴一段 `run.log` 中不存在的命令输出；全量结果已经覆盖这两条。若老师要求子集输出，可补跑 `..\..\venv\Scripts\python.exe -m pytest -q tests/test_bank.py::test_deposit_rounding tests/test_bank.py::test_seq_unique`，再用 `runlog.py` 追加。
 
 **未覆盖风险（回归通过 ≠ 可发布）**
 
@@ -368,16 +375,17 @@ cd D:\zzz\test\00\lab_kit\lab7
 | 想把 `Decimal("100.01")` 直接存进 `accounts` 却担心断言 | 只要数值对，`Decimal` 和 `float` 应该能相等 | `Decimal("100.01") == 100.01` 为 `False`，二者精确值不同；现有测试用 float 字面量比较 | 直接跑 Python 比较；最终采用“Decimal 计算、量化后转 float 落库” |
 | `git add -A` 会把别的实验提交进来 | 在 lab7 目录里提交就只影响 lab7 | 仓库根是 `D:\zzz\test\00`，lab1–5 还有其他未提交文件；`-A` 是仓库级的 | `git status --short` 看到 lab1–5 的文件；改用路径限定 `git add lab_kit/lab7/...`，并在提交前用 `git diff --cached --name-only` 复核 |
 | `test_freeze_writes_audit_txn` 失败但只允许建 3 张缺陷单 | 是不是测试写错了？要不要改断言？ | 是真缺陷（`§5`），但本次作业只要求 BUG-01～03；它是额外发现 X-01，不修是范围限制，不是它不存在 | 对照 `§5` 与 `freeze()` 源码；确认测试断言本身符合规格，不改为绿；在 §3.5 / §3.9 登记 |
+| `run.log` 里没有 `4 failed, 1 passed` / `3 failed, 2 passed` 汇总行 | 以为 pytest 没跑完或输出被吞了 | `pytest.ini` 已有 `addopts = -q`，命令又传 `-q`，实际是 `-qq`；它省略了最后一行的汇总，但保留了 `.`/`F` 进度和 FAILED 列表 | 看 `pytest.ini`；用 `FFFF.` + 4 条 FAILED 统计为 4 failed / 1 passed，用 `.FFF.` + 3 条 FAILED 统计为 3 failed / 2 passed；报告的 §3.1 / §3.3 / §3.6 已注明 |
 
 ## 6. AI 使用记录（诚实填，不扣分；隐瞒才扣分）
 
 | 轮次 | 我的提示词（原样） | AI 原始输出（关键部分） | 我改了什么、为什么 | 我怎么核对的 |
 |---|---|---|---|---|
-| 1 | 阅读agent5.md文件以及lab7文件夹中的文件，告诉我需要动用哪几个文件以完成实验七（lab7实验）。帮我填好report.md文件中可以填好的部分，不需要你运行代码，然后指导我完成lab7实验（即把每一步精准的步骤和代码写出来，把report.md 中结果填写的部分留空）<br>【实验七 缺陷发现与修复闭环】<br><br>lab7：跑现有测试，写出可复现的缺陷单，完整修 1 个、其余登记，回归证明只修目标。<br><br>交：defects/BUG-01~03.md + report.md + run.log（修复前后两次）。<br><br>本次作业按 4 档 rubric 评分：<br>评分要点：①缺陷单 9 段齐全且引用 SPEC 条款；②严重程度与优先级判断有理由；③修复不用内置 round()（银行家舍入）；④回归显示"目标转绿、其余仍红"；⑤额外发现（如 freeze 不写流水）。<br><br>提交方式：附件上传（report.md + run.log，最多 5 个附件，单文件 ≤8MB）。 | 列出只读/新建/唯一可改文件；把 4 个失败断言映射为 BUG-01 舍入、BUG-02 冻结收款、BUG-03 最低余额 + X-01 冻结流水；给出 `Decimal(str(...)).quantize(ROUND_HALF_UP)` 且“计算用 Decimal、落库转 float”的修复；提醒不要用 `round()`、不要 `git add -A`；列出 X-02 无 unfreeze、X-03 无时间戳、X-04 其他金额未量化；发布建议 Conditional Go 且 BUG-03 为阻塞项 | 【待填：你采纳 / 修改 / 拒绝了哪几条；例如“采纳 3 张缺陷单与 Decimal 方案，把 freeze 流水明确降为 X-01，没有改 tests”】 | 【待填：对照 `SPEC §2–§7` 逐条核对；按 `GUIDE.md` 实跑；`git diff` 确认只改 `deposit()`；`git status` 确认 `tests/` 干净】 |
-| 2 | 【待填：建议用“只依据 `lab7/SPEC.md` 和 `lab7/app/bank.py`，不要运行代码，逐条列出所有不符合 SPEC 的行为，按 §条款+严重程度+优先级给理由，并指出哪些是规格模糊点”】 | 【待填：贴 AI 的关键输出；重点看它有没有发现 freeze 流水、unfreeze、时间戳，以及有没有把“转账最低余额”误判成确定缺陷】 | 【待填：采纳哪些 / 删除哪些猜测；为什么】 | 【待填：每条回查 SPEC 条款与 `bank.py` 对应函数；与 §3.5 对照】 |
-| 3 | 【待填：建议发修复 diff + “请审查这个修复是否用了内置 round、是否只影响 deposit、会不会让其他 3 条失败用例变绿、为什么不能直接存 Decimal”】 | 【待填：贴 AI 的审查意见；重点看它有没有指出“只改 deposit 所以其余仍红”和 Decimal/float 比较问题】 | 【待填：采纳哪些审查意见；改了哪一行】 | 【待填：`git diff` 逐行看；复跑目标 + 全量；核对 `run.log` 的 pass/fail 数】 |
+| 1 | 阅读agent5.md文件以及lab7文件夹中的文件，告诉我需要动用哪几个文件以完成实验七（lab7实验）。帮我填好report.md文件中可以填好的部分，不需要你运行代码，然后指导我完成lab7实验（即把每一步精准的步骤和代码写出来，把report.md 中结果填写的部分留空）<br>【实验七 缺陷发现与修复闭环】<br><br>lab7：跑现有测试，写出可复现的缺陷单，完整修 1 个、其余登记，回归证明只修目标。<br><br>交：defects/BUG-01~03.md + report.md + run.log（修复前后两次）。<br><br>本次作业按 4 档 rubric 评分：<br>评分要点：①缺陷单 9 段齐全且引用 SPEC 条款；②严重程度与优先级判断有理由；③修复不用内置 round()（银行家舍入）；④回归显示"目标转绿、其余仍红"；⑤额外发现（如 freeze 不写流水）。<br><br>提交方式：附件上传（report.md + run.log，最多 5 个附件，单文件 ≤8MB）。 | 列出只读/新建/唯一可改文件；把 4 个失败断言映射为 BUG-01 舍入、BUG-02 冻结收款、BUG-03 最低余额 + X-01 冻结流水；给出 `Decimal(str(...)).quantize(ROUND_HALF_UP)` 且“计算用 Decimal、落库转 float”的修复；提醒不要用 `round()`、不要 `git add -A`；列出 X-02 无 unfreeze、X-03 无时间戳、X-04 其他金额未量化；发布建议 Conditional Go 且 BUG-03 为阻塞项 | 采纳 3 张缺陷单与 Decimal 修复方案；把 freeze 流水保留为额外发现 X-01，不修；没有改 `tests/`；按 GUIDE 在 `fix/BUG-01` 上只改 `deposit()`，并用 `runlog.py` 记录。 | 对照 `SPEC §2–§7`；实跑 `run.log`；`git show --stat a486f41` 确认只改 `app/bank.py`（8 insertions, 1 deletion）；`git diff 6e90210 -- lab_kit/lab7/tests/test_bank.py` 为空；grep `round(` 无匹配。 |
+| 2 | 只依据 D:\zzz\test\00\lab_kit\lab7\SPEC.md 和 D:\zzz\test\00\lab_kit\lab7\app\bank.py，不要运行代码。逐条列出所有不符合 SPEC 的行为，按 SPEC 条款编号、严重程度 S1-S4、优先级 P1-P3 给出理由，并指出哪些是规格没定义清楚的模糊点。 | AI 列了 D01–D07 共 7 条明确缺陷：D01 取款最低余额（它定 S1/P1）、D02 转入冻结未拒绝（S1/P1）、D03 freeze 无流水（S2/P1）、D04 无 unfreeze（S2/P1）、D05 流水无时间戳（S2/P1）、D06 withdraw/transfer 未量化（S2/P2）、D07 float 显示问题（S3/P2）；另列 A1–A12 规格模糊点（错误码、判定顺序、转账最低余额、解冻签名、时间戳格式、冻结账户存款等）。 | 采纳其“7 条明确缺陷”的覆盖范围（对应本报告 3 张缺陷单 + X-01～X-04）；**不采纳 D01/D02 的 S1/P1 定级**：模板的 S1 是“阻断”，这两条不是阻断，按影响和可规避性降为 BUG-03 S2/P2、BUG-02 S3/P2；D03–D05 按“审计缺失但非阻断”降为 X-01～X-03 S3/P2；D06/D07 合并为 X-04 S3/P2；A1–A12 只保留影响判断的 5 条写入 §1，错误码/判定顺序类未单独展开。 | 逐条回查 `SPEC §1–§7` 与 `bank.py`；用 `run.log` 的 4 条 FAILED 印证 D01–D03；对照 5 条测试确认 D04/D05 没有测试覆盖；把“转账最低余额”“冻结账户存款”等仍列为模糊点，不硬算缺陷。 |
+| 3 | 审查这个修复：只改 deposit()，用 Decimal(str(balance))+Decimal(str(amount)) 后 quantize(Decimal("0.01"), ROUND_HALF_UP)，再 float 落库。请回答：①有没有用内置 round()；②会不会让 test_minimum_balance/test_transfer_to_frozen_account/test_freeze_writes_audit_txn 变绿；③为什么不直接把 Decimal 存进 accounts；④有没有超出 BUG-01 范围。 | ① 没有用 `round()`；② 不会让这三条变绿，三条都不经过 `deposit()`；③ 直接存 `Decimal` 会改变返回类型、比较和序列化，保留 `float`；④ 若 BUG-01 是 deposit 舍入则未超范围。**但其中“原 deposit() 已经是 _round2(...)”这句是错的**：它看到的是修复后的代码；基线 `6e90210` 是 `acc["balance"] += amount`。 | 采纳①②③和④前半；**不采纳“原实现已等价”的错误说法**；核对基线与 `a486f41` 后确认修复前是 `+= amount`、修复后才是 `_round2(...)`；保留“只改 deposit、其余三条仍红”的边界。 | `git show 6e90210:lab_kit/lab7/app/bank.py` 对照；`git diff 6e90210 a486f41`；`git show --stat a486f41`；`run.log` 修复后全量 `.FFF.`。 |
 
-> 至少 3 轮：第 1 轮已用本会话的记录填入；第 2、3 轮按上面提示实际再问 AI，并把关键输出和自己的核对写进去。**不要整节留空**；如果第 2/3 轮 AI 的回答与你判断不同，正是“会审”的证据，把“不采纳的理由”写清楚。
+> 第 1 轮是本次会话的提示词；第 2、3 轮原始问答保存在 `ai.md`，上面只摘录关键结论。三处需要人工纠正：第 2 轮 AI 用自己定义的“S1=资金/核心业务规则失效”，把 D01/D02 判成 S1/P1，与本实验模板“S1=阻断”不一致，已按手册示例降到 S2/P2、S3/P2；第 3 轮 AI 说“原 deposit() 已经是 `_round2(...)`”是它把修复后的代码当成了基线，实际 `6e90210` 中仍是 `acc["balance"] += amount`；第 3 轮还把 BUG-01 假设成“可能是取款/转账/审计缺陷”，但手册已明确 BUG-01 就是存款舍入，这个分支不适用于本实验。这些正是“会审”而不是照抄的证据。
 
 ## 7. 自评（对着 4 档 rubric 和 5 个评分要点逐条打勾）
 
@@ -386,7 +394,7 @@ cd D:\zzz\test\00\lab_kit\lab7
 | ① 3 张缺陷单 10 项齐全并引用 SPEC 条款 | 是 | §3.4 三张；`defects/BUG-01.md`～`BUG-03.md`；每张含环境/前置条件/S/P/依据/复现/实际/期望/状态流转；引用 `§2/§3/§4` |
 | ② 严重程度与优先级判断有理由 | 是 | §3.3、§3.4 的依据；S2/P1（BUG-01）、S3/P2（BUG-02）、S2/P2（BUG-03）均给出“影响 + 可控性/紧急性”的理由 |
 | ③ 修复不用内置 `round()`（银行家舍入） | 是 | §3.6：`Decimal` + `ROUND_HALF_UP`；说明 `round(100.005, 2) == 100.0`；diff 中没有 `round(` 调用 |
-| ④ 回归显示“目标转绿、其余仍红” | 【待填：运行后填】 | §3.7；`run.log` 中修复后全量输出；目标 `test_deposit_rounding` 通过、另外 3 条仍失败 |
+| ④ 回归显示“目标转绿、其余仍红” | 是（已运行） | §3.7；`run.log` 第 6 段全量 `.FFF.`；目标 `test_deposit_rounding` 通过、另外 3 条仍失败 |
 | ⑤ 额外发现（如 freeze 不写流水） | 是 | §3.5 X-01（freeze 不写流水）、X-02（无 unfreeze）、X-03（无时间戳）、X-04（其他金额未量化）；§3.9 遗留清单 |
 
 **A1–A5 自评（本节应体现 A4）**
@@ -394,12 +402,12 @@ cd D:\zzz\test\00\lab_kit\lab7
 | 能力 | 本节体现 | 证据 |
 |---|---|---|
 | A1 会用 | 提示词给出任务目标、输入（SPEC/bank.py/test）与输出格式（缺陷单 + 最小修复 diff + 回归证据），并明确约束“不要运行代码 / 留空结果栏”；第 2/3 轮再补“只依据 SPEC、不运行代码”的约束 | §6 第 1–3 轮 |
-| A2 会审 | 对照 SPEC 逐条核对 AI 的缺陷判定；把 freeze 流水从“主缺陷”调整为额外发现；区分“缺陷”与“规格模糊点” | §1、§3.4、§3.5 |
+| A2 会审 | 对照 SPEC 逐条核对 AI 的缺陷判定；不采纳 AI 对 D01/D02 的 S1/P1 定级和第 3 轮“原实现已等价”的错误说法；把 freeze 流水从“主缺陷”调整为额外发现；区分“缺陷”与“规格模糊点” | §1、§3.4、§3.5、§6 |
 | A3 会约束 | 只允许修 BUG-01；不改 tests；不用 `round()`；Git 只提交路径限定；修复只影响 `deposit()` | §3.2、§3.6、§5 |
 | A4 会让 AI 干活 | 用 AI 起草 3 张缺陷单、额外发现、修复方案、回归/发布建议；自己实跑并回填结果 | §3、§6 |
 | A5 会治理 | 留 `run.log` 原始输出、`fix/BUG-01` 分支与 `fix BUG-01:` 提交、状态流转、发布条件；不污染其他实验的 Git 变更 | §3.2、§3.8、§8 |
 
-**我给自己打的分**：【待填：xx/100】，扣分原因：【待填：例如“第 2/3 轮 AI 留痕还没补 / run.log 还没贴 / BUG-03 未修是范围限制不算扣分”】。
+**我给自己打的分**：90/100，扣分原因：应通过回归集没有单独跑子集（由全量 `.FFF.` 证明）；没有 statement/unfreeze 的组合用例；AI 第 2 轮把 D01/D02 定为 S1/P1、与模板 S1=阻断 的口径不一致，已人工降级并在 §6 记录；BUG-03 未修是任务“只修 BUG-01”的范围限制，不扣分。
 
 ## 8. 附录
 
@@ -414,29 +422,49 @@ cd D:\zzz\test\00\lab_kit\lab7
 | `lab_kit/lab7/run.log` | 环境 + 基线 + 修复后目标/全量的原始输出（单独提交） |
 | `lab_kit/lab7/runlog.py` | UTF-8 写日志的辅助脚本（不改被测代码） |
 | `lab_kit/lab7/GUIDE.md` | 本次操作步骤与命令（辅助阅读，不是必交附件） |
+| `lab_kit/lab7/ai.md` | 第 2/3 轮 AI 原始问答（§6 的来源，不是必交附件） |
 
-### 附录 B：Git 证据（运行后填）
+### 附录 B：Git 证据
 
 ```text
 # 分支
 git branch --show-current
-【待填：修复时应在 fix/BUG-01；合并后 main】
+main
 
-# 提交轨迹
+# 提交轨迹（顶部为 lab7 相关提交）
 git log --oneline --graph -6
-【待填：C1 文档/基线、C2 fix BUG-01、C3 merge、C4 报告定稿】
+*   5459d9b merge fix BUG-01
+|\
+| * a486f41 fix BUG-01: 存款余额未按 SPEC §2 保留两位小数
+|/
+* 9eb4b87 lab7: 缺陷单、报告骨架与基线证据
+* 7cb3f60 lab5: run.log、失败三分类归因与报告
+...
+（C4 = 本报告定稿提交，hash 见 git log；C4 提交后这条轨迹会多出 C4）
 
 # 修复提交只含 bank.py
-git show --stat --oneline 【待填：C2 哈希】
-【待填：应显示 lab_kit/lab7/app/bank.py 1 file changed】
+git show --stat --oneline a486f41
+a486f41 fix BUG-01: 存款余额未按 SPEC §2 保留两位小数
+ lab_kit/lab7/app/bank.py | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
 
 # 测试没有被改
 git diff 6e90210 -- lab_kit/lab7/tests/test_bank.py
-【待填：应为空】
+（无输出）
 
 # 被测代码只改了 deposit（以 diff 为准）
-git diff 6e90210 -- lab_kit/lab7/app/bank.py
-【待填：粘贴关键 diff；应只有 Decimal helper + deposit 一行】
+git diff 6e90210 a486f41 -- lab_kit/lab7/app/bank.py
++from decimal import Decimal, ROUND_HALF_UP
++
++_CENT = Decimal("0.01")
++
++
++def _round2(value):
++    """按 SPEC §2 的四舍五入保留 2 位小数；返回 float 以保持既有账户接口。"""
++    return float(value.quantize(_CENT, rounding=ROUND_HALF_UP))
+...
+-        acc["balance"] += amount
++        acc["balance"] = _round2(Decimal(str(acc["balance"])) + Decimal(str(amount)))
 ```
 
 > 注意：C1/C2/C4 的提交用路径限定；`git add -A` 会把 `lab1`～`lab5` 的未提交文件一起带进来。提交前用 `git diff --cached --name-only` 确认只有 `lab_kit/lab7/...`（C2 只允许 `app/bank.py`）。
@@ -446,27 +474,27 @@ git diff 6e90210 -- lab_kit/lab7/app/bank.py
 1. **严重程度与优先级的区别？举一个“高严重度低优先级”的例子。**
    严重程度看缺陷对系统/业务/用户的破坏程度，优先级看“什么时候修、值不值得马上投入”。例子：一个只在极旧浏览器上触发的报表导出崩溃，用户面很小、不影响核心交易，可以定 S2（崩溃/功能不可用）但 P3（排到后面）。本实验的反例是 BUG-01：金额精度错误影响所有存款，S2 且 P1，必须立即修。
 2. **回归集为什么不能是“全部用例”？在什么情况下又只能全跑？**
-   全部用例成本高、反馈慢，而且会把“已知缺陷的失败”与“本次改动引入的回归”混在一起；回归集应围绕改动影响面选。反过来，如果改动是全局的（公共工具/数据层）、影响面无法可靠分析、涉及资金/安全等高风险路径，或者用例集很小且执行很快，就应该全跑。本实验全量只有 5 条，所以“全量”另跑一遍用于证明“其余仍红”，但“应通过回归集”仍只选受影响且预期正确的 2 条。
+   全部用例成本高、反馈慢，而且会把“已知缺陷的失败”与“本次改动引入的回归”混在一起；回归集应围绕改动影响面选。反过来，如果改动是全局的（公共工具/数据层）、影响面无法可靠分析、涉及资金/安全等高风险路径，或者用例集很小且执行很快，就应该全跑。本实验全量只有 5 条，所以直接跑全量；应通过回归集的 2 条（`test_deposit_rounding`、`test_seq_unique`）已包含在全量中，其余 3 条仍红用于证明范围没有扩大。
 3. **“Conditional Go”需要写清什么条件才算负责？**
    至少写清：哪个缺陷、谁负责、截止时间、修复后的验收用例/标准、发布前怎么验证、如果条件没满足是 No-Go 还是降级发布、以及临时规避的责任边界。只写“尽快修复”“下周再看”不算负责。本实验的条件是 BUG-03（S2）必须在发布前修复并让 `test_minimum_balance` 转绿，否则 No-Go；BUG-02 有前端规避，X-01～X-04 进遗留清单并在发布说明登记。
 
-### 附录 D：`run.log` 应包含的段落
+### 附录 D：`run.log` 已包含的段落
 
 1. 环境：`-V`、`pip list`、`check_env.py --no-ui`；
-2. 基线：`pytest -q`（设计预期 4 failed / 1 passed）；
-3. 修复后：目标用例 `tests/test_bank.py::test_deposit_rounding`（预期 1 passed）；
-4. 修复后：全量 `pytest -q`（预期 3 failed / 2 passed）；
+2. 基线：`pytest -q`（实际 4 failed / 1 passed；因 `-qq` 无汇总行）；
+3. 修复后：目标用例 `tests/test_bank.py::test_deposit_rounding`（实际 1 passed）；
+4. 修复后：全量 `pytest -q`（实际 3 failed / 2 passed；因 `-qq` 无汇总行）；
 5. 每次都由 `runlog.py` 写入时间戳、命令行和 `[EXIT n]`，不手工编辑原始输出。
 
 ---
 
 ## 提交检查清单
 
-- [ ] 3 张缺陷单 10 项齐全，状态流转有日期、提交号、验证输出（`defects/BUG-01.md`～`BUG-03.md`）
-- [ ] 只修 BUG-01；`test_deposit_rounding` 转绿；另外 3 条仍红（贴 `run.log`）
-- [ ] 修复不使用内置 `round()`（代码里 grep `round(` 应无匹配；`_round2` / `ROUND_HALF_UP` 不是内置 `round()` 调用）
-- [ ] `git diff 6e90210 -- lab_kit/lab7/tests/test_bank.py` 为空
-- [ ] `run.log` 有修复前后两段，原始输出，UTF-8
-- [ ] 报告 §2/§3.1/§3.3/§3.7/§6 第 2–3 轮/§7 的 `【待填】` 全部替换；“读码预期”已核对并删除
-- [ ] 发布建议为 Conditional Go，且明确“BUG-03 S2 未修，若发布前不修则 No-Go”
+- [x] 3 张缺陷单 10 项齐全，状态流转有日期、提交号、验证输出（`defects/BUG-01.md`～`BUG-03.md`）
+- [x] 只修 BUG-01；`test_deposit_rounding` 转绿；另外 3 条仍红（贴 `run.log`）
+- [x] 修复不使用内置 `round()`（代码里 grep `round(` 应无匹配；`_round2` / `ROUND_HALF_UP` 不是内置 `round()` 调用）
+- [x] `git diff 6e90210 -- lab_kit/lab7/tests/test_bank.py` 为空
+- [x] `run.log` 有修复前后两段，原始输出，UTF-8
+- [x] 报告 §2/§3.1/§3.3/§3.7/§6 第 2–3 轮/§7 的结果栏已全部回填；“读码预期”已核对并删除
+- [x] 发布建议为 Conditional Go，且明确“BUG-03 S2 未修，若发布前不修则 No-Go”
 - [ ] 附件：`defects/BUG-01.md`、`BUG-02.md`、`BUG-03.md`、`report.md`、`run.log`（共 5 个，符合最多 5 个附件；`runlog.py` / `GUIDE.md` 不是必交）

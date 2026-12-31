@@ -30,7 +30,7 @@
 
 ## 实际结果
 
-`test_transfer_to_frozen_account` 失败：没有抛出 `BankError`；转账成功，`A=90.0`、`B=60.0`（以本次 `run.log` 的失败断言为准）。
+`test_transfer_to_frozen_account` 失败：`Failed: DID NOT RAISE <class 'app.bank.BankError'>`（`tests/test_bank.py:31`）；没有抛出 `BankError`，转账成功，`A=90.0`、`B=60.0`（见 `run.log` 第 4 段）。
 
 ## 期望结果
 
@@ -38,6 +38,6 @@
 
 ## 状态流转记录
 
-- 【待填：日期】新建（发现人：钟籽妍）
-- 【待填：日期】指派给 钟籽妍
-- 【待填：日期】本次实验不修（本实验只允许修 BUG-01，见 `lab7/README.md` 与 `WORKFLOW.md`）；按 P2 建议在产品本迭代处理。修复建议：`transfer()` 在扣款前同时检查 `s["frozen"]` 与 `d["frozen"]`，任一为真抛 `E_FROZEN`；补回归断言“失败后双方余额均不变”。已转入遗留缺陷清单（S3/P2）。
+- 2026-12-31 新建（发现人：钟籽妍）
+- 2026-12-31 指派给 钟籽妍
+- 2026-12-31 本次实验不修（本实验只允许修 BUG-01，见 `lab7/README.md` 与 `WORKFLOW.md`）；按 P2 建议在产品本迭代处理。修复建议：`transfer()` 在扣款前同时检查 `s["frozen"]` 与 `d["frozen"]`，任一为真抛 `E_FROZEN`；补回归断言“失败后双方余额均不变”。已转入遗留缺陷清单（S3/P2）。

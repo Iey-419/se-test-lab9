@@ -30,7 +30,7 @@
 
 ## 实际结果
 
-`test_deposit_rounding` 失败；`A` 存入 `0.005` 后余额为 `100.005`，不等于期望的 `100.01`（以本次 `run.log` 的失败断言为准）。
+`test_deposit_rounding` 失败；`assert 100.005 == 100.01`（`tests/test_bank.py:20`）；`A` 存入 `0.005` 后余额为 `100.005`，不等于期望的 `100.01`（见 `run.log` 第 4 段）。
 
 ## 期望结果
 
@@ -38,8 +38,8 @@
 
 ## 状态流转记录
 
-- 【待填：日期】新建（发现人：钟籽妍）
-- 【待填：日期】指派给 钟籽妍
-- 【待填：日期】已修复（提交 【待填：fix 提交短哈希】），修改 `lab_kit/lab7/app/bank.py` 的 `deposit()`：用 `Decimal` 计算并 `ROUND_HALF_UP` 保留 2 位后转回 `float`；未改 `tests/`。
-- 【待填：日期】已验证：`test_deposit_rounding` 通过；全量回归为目标用例转绿、其余 3 条仍失败（详见 `run.log`）；验证输出已贴入报告 §3.7。
-- 【待填：日期】关闭
+- 2026-12-31 新建（发现人：钟籽妍）
+- 2026-12-31 指派给 钟籽妍
+- 2026-12-31 已修复（提交 `a486f41`），修改 `lab_kit/lab7/app/bank.py` 的 `deposit()`：用 `Decimal` 计算并 `ROUND_HALF_UP` 保留 2 位后转回 `float`；未改 `tests/`。
+- 2026-12-31 已验证：`test_deposit_rounding` 通过（`run.log` 第 5 段显示 `.`、EXIT 0）；全量 3 failed / 2 passed（第 6 段显示 `.FFF.`）；验证输出已贴入报告 §3.6 / §3.7。
+- 2026-12-31 关闭

@@ -108,3 +108,50 @@ FAILED tests/test_bank.py::test_minimum_balance - Failed: DID NOT RAISE <clas...
 FAILED tests/test_bank.py::test_transfer_to_frozen_account - Failed: DID NOT ...
 FAILED tests/test_bank.py::test_freeze_writes_audit_txn - assert False
 [EXIT 1]
+========================================================================
+[2026-12-31 01:57:20] D:\zzz\test\00\venv\Scripts\python.exe -m pytest -q tests/test_bank.py::test_deposit_rounding
+------------------------------------------------------------------------
+.                                                                        [100%]
+[EXIT 0]
+========================================================================
+[2026-12-31 01:57:32] D:\zzz\test\00\venv\Scripts\python.exe -m pytest -q
+------------------------------------------------------------------------
+.FFF.                                                                    [100%]
+================================== FAILURES ===================================
+____________________________ test_minimum_balance _____________________________
+
+bank = <app.bank.Bank object at 0x000001BAD5094110>
+
+    def test_minimum_balance(bank):
+>       with pytest.raises(BankError) as e:
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'app.bank.BankError'>
+
+tests\test_bank.py:24: Failed
+_______________________ test_transfer_to_frozen_account _______________________
+
+bank = <app.bank.Bank object at 0x000001BAD5094230>
+
+    def test_transfer_to_frozen_account(bank):
+        bank.freeze("B")
+>       with pytest.raises(BankError) as e:
+             ^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'app.bank.BankError'>
+
+tests\test_bank.py:31: Failed
+________________________ test_freeze_writes_audit_txn _________________________
+
+bank = <app.bank.Bank object at 0x000001BAD5094AD0>
+
+    def test_freeze_writes_audit_txn(bank):
+        bank.freeze("A")
+>       assert any(t["type"] == "freeze" for t in bank.statement("A"))
+E       assert False
+E        +  where False = any(<generator object test_freeze_writes_audit_txn.<locals>.<genexpr> at 0x000001BAD5078A00>)
+
+tests\test_bank.py:38: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_bank.py::test_minimum_balance - Failed: DID NOT RAISE <clas...
+FAILED tests/test_bank.py::test_transfer_to_frozen_account - Failed: DID NOT ...
+FAILED tests/test_bank.py::test_freeze_writes_audit_txn - assert False
+[EXIT 1]

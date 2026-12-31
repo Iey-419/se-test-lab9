@@ -30,7 +30,7 @@
 
 ## 实际结果
 
-`test_minimum_balance` 失败：`withdraw("A", 95.0)` 没有抛出 `BankError`；取款成功，`A=5.0`（以本次 `run.log` 的失败断言为准）。
+`test_minimum_balance` 失败：`Failed: DID NOT RAISE <class 'app.bank.BankError'>`（`tests/test_bank.py:24`）；`withdraw("A", 95.0)` 没有抛出 `BankError`，取款成功，`A=5.0`（见 `run.log` 第 4 段）。
 
 ## 期望结果
 
@@ -38,6 +38,6 @@
 
 ## 状态流转记录
 
-- 【待填：日期】新建（发现人：钟籽妍）
-- 【待填：日期】指派给 钟籽妍
-- 【待填：日期】本次实验不修（本实验只允许修 BUG-01）；按 P2 建议在产品本迭代处理（S2，发布阻塞条件）。修复建议：`withdraw()` 在 `amount <= 0` 与冻结检查之后，把阈值从 `0` 改为 `10`（例如 `if acc["balance"] - amount < 10: raise BankError("E_NO_BALANCE")`）；补回归断言“失败时余额不变”。已转入遗留缺陷清单（S2/P2）。
+- 2026-12-31 新建（发现人：钟籽妍）
+- 2026-12-31 指派给 钟籽妍
+- 2026-12-31 本次实验不修（本实验只允许修 BUG-01）；按 P2 建议在产品本迭代处理（S2，发布阻塞条件）。修复建议：`withdraw()` 在 `amount <= 0` 与冻结检查之后，把阈值从 `0` 改为 `10`（例如 `if acc["balance"] - amount < 10: raise BankError("E_NO_BALANCE")`）；补回归断言“失败时余额不变”。已转入遗留缺陷清单（S2/P2）。
