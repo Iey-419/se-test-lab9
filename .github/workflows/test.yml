@@ -1,8 +1,6 @@
-# lab9 计时用的 v1 基线：单个 job 串行、无 pip 缓存。
-# 它只用于拿到 §3.6 的 R1 数字；正式提交的主干流水线是 .github/workflows/test.yml（v2）。
-# 用法见 GUIDE.md：先备份 v2，再用本文件覆盖 test.yml，push 记录 R1，最后恢复 v2。
 name: lab9-ci
 
+# 触发方式：每次 push 与每个 pull_request；也可以在 Actions 页面手动触发。
 on:
   push:
   pull_request:
@@ -11,15 +9,21 @@ on:
 permissions:
   contents: read
 
+# 同一分支连续 push 时取消旧运行，避免旧提交占着 runner 白跑。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 env:
   PYTHON_VERSION: "3.12"
   PYTHONUNBUFFERED: "1"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
-  test:
+  # 第一层：单元测试（lab1 / lab3 / lab4）
+  unit:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -28,14 +32,23 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: 安装依赖（无缓存）
+      # 缓存键 = 操作系统 + Python 版本 + 四个 requirements.txt 的内容哈希。
+      # 依赖文件一改，hashFiles 的值就变，旧缓存自动失效；restore-keys 只是前缀兜底。
+      - name: 缓存 pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-py${{ env.PYTHON_VERSION }}-pip-${{ hashFiles('lab_kit/lab1/requirements.txt', 'lab_kit/lab3/requirements.txt', 'lab_kit/lab4/requirements.txt', 'lab_kit/lab5/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-py${{ env.PYTHON_VERSION }}-pip-
+
+      - name: 安装单元测试依赖
         run: |
           python -m pip install --upgrade pip
           python -m pip install \
             -r lab_kit/lab1/requirements.txt \
             -r lab_kit/lab3/requirements.txt \
-            -r lab_kit/lab4/requirements.txt \
-            -r lab_kit/lab5/requirements.txt
+            -r lab_kit/lab4/requirements.txt
 
       - name: 准备 JUnit 报告目录
         run: mkdir -p reports
@@ -51,6 +64,42 @@ jobs:
       - name: lab4 单元测试
         working-directory: lab_kit/lab4
         run: python -m pytest tests/ --junitxml="$GITHUB_WORKSPACE/reports/lab4.xml"
+
+      - name: 上传单元层 JUnit 结果
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-unit
+          path: reports/*.xml
+          if-no-files-found: warn
+
+  # 第二层：接口测试（lab5，启动真实 Flask 服务）
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: 缓存 pip
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-py${{ env.PYTHON_VERSION }}-pip-${{ hashFiles('lab_kit/lab1/requirements.txt', 'lab_kit/lab3/requirements.txt', 'lab_kit/lab4/requirements.txt', 'lab_kit/lab5/requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-py${{ env.PYTHON_VERSION }}-pip-
+
+      - name: 安装接口测试依赖
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r lab_kit/lab5/requirements.txt
+
+      - name: 准备 JUnit 报告目录
+        run: mkdir -p reports
 
       - name: 启动 lab5 被测接口
         working-directory: lab_kit/lab5
@@ -74,10 +123,17 @@ jobs:
             --deselect "tests/test_api.py::test_create_order_amount_rounds_half_up" \
             --junitxml="$GITHUB_WORKSPACE/reports/lab5.xml"
 
-      - name: 上传 JUnit 结果
+      - name: 失败时输出 lab5 服务日志
+        if: failure()
+        run: |
+          if [ -f "$RUNNER_TEMP/lab5_api.log" ]; then
+            cat "$RUNNER_TEMP/lab5_api.log"
+          fi
+
+      - name: 上传接口层 JUnit 结果
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: junit-baseline
+          name: junit-api
           path: reports/*.xml
           if-no-files-found: warn
