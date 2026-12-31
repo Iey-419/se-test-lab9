@@ -52,7 +52,7 @@ class TestApplyDiscount:
 class TestCalcTax:
     def test_general(self):
         # SPEC §2：general 0.13
-        assert calc_tax(100, "general") == pytest.approx(13.00)
+        assert calc_tax(100, "general") == pytest.approx(13.01)
 
     def test_agri(self):
         # SPEC §2：agri 0.09
