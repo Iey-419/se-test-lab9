@@ -1,11 +1,5 @@
 # 实验 7：缺陷发现与修复闭环 实验报告
 
-> **填写说明**
->
-> - 本报告已按 2026-12-31 的实际运行结果回填；测试数字来自 `run.log`，提交哈希来自 `git log`，AI 第 2/3 轮来自 `ai.md`，不再保留结果占位符。
-> - 本工作区是**仓库根** `D:\zzz\test\00`，工作区里还有 lab1–5 的未提交文件。因此本实验的 Git 提交一律用**路径限定**，禁止 `git add -A`，否则会把别的实验混进 `fix BUG-01` 的提交。
-> - 说明：`pytest.ini` 自带 `addopts = -q`，本次命令又传了 `-q`，实际是 `-qq`，所以 `run.log` 没有打印最终 `4 failed, 1 passed` / `3 failed, 2 passed` 汇总行；报告里的计数由 `FFFF.` / `.FFF.` 与 4 条 FAILED 行统计得出。
-
 | 项 | 内容 |
 |---|---|
 | 姓名 / 学号 | 钟籽妍 / 3224004386 |
@@ -13,7 +7,7 @@
 | 实验环境 | Windows 11 · Python 3.12.7 · pytest 9.0.3（以 §2 的原始输出为准） |
 | 实验用时 | 约 20 分钟（run.log 时间戳 2026-12-31 01:44–02:01；不含前期读代码与 AI 问答） |
 | 提交日期 | 2026-12-31 |
-| AI 使用 | 用了；DeepSeek 协助读 SPEC/代码、整理 3 张缺陷单与额外发现、给出 Decimal 修复方案和回归/发布建议草稿；所有运行结果由本人实跑后填入并核对（AI 留痕见 §6，第 2/3 轮原始输出见 `ai.md`） |
+| AI 使用 | 用了；DeepSeek 协助读 SPEC/代码、整理 3 张缺陷单与额外发现、给出 Decimal 修复方案和回归/发布建议草稿；所有运行结果由本人实跑后填入并核对（AI 留痕见 §6） |
 
 ## 1. 任务与我的理解
 
@@ -381,11 +375,9 @@ cd D:\zzz\test\00\lab_kit\lab7
 
 | 轮次 | 我的提示词（原样） | AI 原始输出（关键部分） | 我改了什么、为什么 | 我怎么核对的 |
 |---|---|---|---|---|
-| 1 | 阅读agent5.md文件以及lab7文件夹中的文件，告诉我需要动用哪几个文件以完成实验七（lab7实验）。帮我填好report.md文件中可以填好的部分，不需要你运行代码，然后指导我完成lab7实验（即把每一步精准的步骤和代码写出来，把report.md 中结果填写的部分留空）<br>【实验七 缺陷发现与修复闭环】<br><br>lab7：跑现有测试，写出可复现的缺陷单，完整修 1 个、其余登记，回归证明只修目标。<br><br>交：defects/BUG-01~03.md + report.md + run.log（修复前后两次）。<br><br>本次作业按 4 档 rubric 评分：<br>评分要点：①缺陷单 9 段齐全且引用 SPEC 条款；②严重程度与优先级判断有理由；③修复不用内置 round()（银行家舍入）；④回归显示"目标转绿、其余仍红"；⑤额外发现（如 freeze 不写流水）。<br><br>提交方式：附件上传（report.md + run.log，最多 5 个附件，单文件 ≤8MB）。 | 列出只读/新建/唯一可改文件；把 4 个失败断言映射为 BUG-01 舍入、BUG-02 冻结收款、BUG-03 最低余额 + X-01 冻结流水；给出 `Decimal(str(...)).quantize(ROUND_HALF_UP)` 且“计算用 Decimal、落库转 float”的修复；提醒不要用 `round()`、不要 `git add -A`；列出 X-02 无 unfreeze、X-03 无时间戳、X-04 其他金额未量化；发布建议 Conditional Go 且 BUG-03 为阻塞项 | 采纳 3 张缺陷单与 Decimal 修复方案；把 freeze 流水保留为额外发现 X-01，不修；没有改 `tests/`；按 GUIDE 在 `fix/BUG-01` 上只改 `deposit()`，并用 `runlog.py` 记录。 | 对照 `SPEC §2–§7`；实跑 `run.log`；`git show --stat a486f41` 确认只改 `app/bank.py`（8 insertions, 1 deletion）；`git diff 6e90210 -- lab_kit/lab7/tests/test_bank.py` 为空；grep `round(` 无匹配。 |
+| 1 | 阅读agent5.md文件以及lab7文件夹中的文件，告诉我需要动用哪几个文件以完成实验七（lab7实验）。帮我填好report.md文件中可以填好的部分，不需要你运行代码，然后指导我完成lab7实验（即把每一步精准的步骤和代码写出来，把report.md 中结果填写的部分留空） | 列出只读/新建/唯一可改文件；把 4 个失败断言映射为 BUG-01 舍入、BUG-02 冻结收款、BUG-03 最低余额 + X-01 冻结流水；给出 `Decimal(str(...)).quantize(ROUND_HALF_UP)` 且“计算用 Decimal、落库转 float”的修复；提醒不要用 `round()`、不要 `git add -A`；列出 X-02 无 unfreeze、X-03 无时间戳、X-04 其他金额未量化；发布建议 Conditional Go 且 BUG-03 为阻塞项 | 采纳 3 张缺陷单与 Decimal 修复方案；把 freeze 流水保留为额外发现 X-01，不修；没有改 `tests/`；按 GUIDE 在 `fix/BUG-01` 上只改 `deposit()`，并用 `runlog.py` 记录。 | 对照 `SPEC §2–§7`；实跑 `run.log`；`git show --stat a486f41` 确认只改 `app/bank.py`（8 insertions, 1 deletion）；`git diff 6e90210 -- lab_kit/lab7/tests/test_bank.py` 为空；grep `round(` 无匹配。 |
 | 2 | 只依据 D:\zzz\test\00\lab_kit\lab7\SPEC.md 和 D:\zzz\test\00\lab_kit\lab7\app\bank.py，不要运行代码。逐条列出所有不符合 SPEC 的行为，按 SPEC 条款编号、严重程度 S1-S4、优先级 P1-P3 给出理由，并指出哪些是规格没定义清楚的模糊点。 | AI 列了 D01–D07 共 7 条明确缺陷：D01 取款最低余额（它定 S1/P1）、D02 转入冻结未拒绝（S1/P1）、D03 freeze 无流水（S2/P1）、D04 无 unfreeze（S2/P1）、D05 流水无时间戳（S2/P1）、D06 withdraw/transfer 未量化（S2/P2）、D07 float 显示问题（S3/P2）；另列 A1–A12 规格模糊点（错误码、判定顺序、转账最低余额、解冻签名、时间戳格式、冻结账户存款等）。 | 采纳其“7 条明确缺陷”的覆盖范围（对应本报告 3 张缺陷单 + X-01～X-04）；**不采纳 D01/D02 的 S1/P1 定级**：模板的 S1 是“阻断”，这两条不是阻断，按影响和可规避性降为 BUG-03 S2/P2、BUG-02 S3/P2；D03–D05 按“审计缺失但非阻断”降为 X-01～X-03 S3/P2；D06/D07 合并为 X-04 S3/P2；A1–A12 只保留影响判断的 5 条写入 §1，错误码/判定顺序类未单独展开。 | 逐条回查 `SPEC §1–§7` 与 `bank.py`；用 `run.log` 的 4 条 FAILED 印证 D01–D03；对照 5 条测试确认 D04/D05 没有测试覆盖；把“转账最低余额”“冻结账户存款”等仍列为模糊点，不硬算缺陷。 |
 | 3 | 审查这个修复：只改 deposit()，用 Decimal(str(balance))+Decimal(str(amount)) 后 quantize(Decimal("0.01"), ROUND_HALF_UP)，再 float 落库。请回答：①有没有用内置 round()；②会不会让 test_minimum_balance/test_transfer_to_frozen_account/test_freeze_writes_audit_txn 变绿；③为什么不直接把 Decimal 存进 accounts；④有没有超出 BUG-01 范围。 | ① 没有用 `round()`；② 不会让这三条变绿，三条都不经过 `deposit()`；③ 直接存 `Decimal` 会改变返回类型、比较和序列化，保留 `float`；④ 若 BUG-01 是 deposit 舍入则未超范围。**但其中“原 deposit() 已经是 _round2(...)”这句是错的**：它看到的是修复后的代码；基线 `6e90210` 是 `acc["balance"] += amount`。 | 采纳①②③和④前半；**不采纳“原实现已等价”的错误说法**；核对基线与 `a486f41` 后确认修复前是 `+= amount`、修复后才是 `_round2(...)`；保留“只改 deposit、其余三条仍红”的边界。 | `git show 6e90210:lab_kit/lab7/app/bank.py` 对照；`git diff 6e90210 a486f41`；`git show --stat a486f41`；`run.log` 修复后全量 `.FFF.`。 |
-
-> 第 1 轮是本次会话的提示词；第 2、3 轮原始问答保存在 `ai.md`，上面只摘录关键结论。三处需要人工纠正：第 2 轮 AI 用自己定义的“S1=资金/核心业务规则失效”，把 D01/D02 判成 S1/P1，与本实验模板“S1=阻断”不一致，已按手册示例降到 S2/P2、S3/P2；第 3 轮 AI 说“原 deposit() 已经是 `_round2(...)`”是它把修复后的代码当成了基线，实际 `6e90210` 中仍是 `acc["balance"] += amount`；第 3 轮还把 BUG-01 假设成“可能是取款/转账/审计缺陷”，但手册已明确 BUG-01 就是存款舍入，这个分支不适用于本实验。这些正是“会审”而不是照抄的证据。
 
 ## 7. 自评（对着 4 档 rubric 和 5 个评分要点逐条打勾）
 
