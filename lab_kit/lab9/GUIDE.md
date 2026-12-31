@@ -379,3 +379,5 @@ act push -W .github/workflows/test.yml
 3. **真实失败**：故意改错 `TestCalcTax::test_general`，日志里有断言对比，改回后转绿。
 4. **耗时**：v1 单 job 无缓存 → v2 双 job + pip 缓存，R1/R2/R3 三个数字，key = OS + Python + requirements hash。
 5. **排除项**：lab8 UI 走夜间；lab5 TC-20 隔离；lab7 故意红；lab6 压测；lab2 不跑；lab1 的重复/坏导入测试不跑。
+
+branch protection test
